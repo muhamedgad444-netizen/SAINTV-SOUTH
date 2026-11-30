@@ -44,3 +44,21 @@ export function submitInquiry(payload) {
     body: JSON.stringify(payload)
   });
 }
+
+export function fetchAdminOverview(passcode) {
+  return request('/api/admin/overview', {
+    headers: {
+      'x-admin-passcode': passcode
+    }
+  });
+}
+
+export function updateAdminOrderStatus(passcode, orderNumber, status) {
+  return request(`/api/admin/orders/${encodeURIComponent(orderNumber)}`, {
+    method: 'PATCH',
+    headers: {
+      'x-admin-passcode': passcode
+    },
+    body: JSON.stringify({ status })
+  });
+}

@@ -7,7 +7,8 @@ export default function Footer({
   onNavigate,
   onOpenProduct,
   onOpenSizeGuide,
-  onOpenOrderTracker
+  onOpenOrderTracker,
+  onOpenAdmin
 }) {
   const [feedback, setFeedback] = useState(null);
   const [email, setEmail] = useState('');
@@ -127,13 +128,18 @@ export default function Footer({
           <span className="pay-tag">VISA / MASTERCARD</span>
           <span className="pay-tag">24H EXPRESS COURIER</span>
         </div>
-        <button
-          type="button"
-          className="back-to-top-btn"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        >
-          Back to top ↑
-        </button>
+        <div className="footer-bottom-actions">
+          <button type="button" className="back-to-top-btn" onClick={onOpenAdmin}>
+            Studio Admin
+          </button>
+          <button
+            type="button"
+            className="back-to-top-btn"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            Back to top ↑
+          </button>
+        </div>
       </div>
     </footer>
   );

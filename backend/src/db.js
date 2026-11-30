@@ -81,9 +81,28 @@ function createMemoryStore() {
           if (norm.includes('FROM order_items WHERE order_id = ?')) {
             return state.order_items.filter((i) => i.order_id === args[0]);
           }
+          if (norm.includes('FROM orders ORDER BY')) {
+            return [...state.orders].sort((a, b) => b.id - a.id);
+          }
+          if (norm.includes('FROM newsletter_subscribers ORDER BY')) {
+            return [...state.newsletter_subscribers].map((email, idx) => ({
+              id: idx + 1,
+              email,
+              created_at: new Date().toISOString()
+            })).reverse();
+          }
+          if (norm.includes('FROM studio_inquiries ORDER BY')) {
+            return [...state.studio_inquiries].sort((a, b) => b.id - a.id);
+          }
           return [];
         },
         run(...args) {
+          if (norm.startsWith('UPDATE orders SET status = ? WHERE order_number = ?')) {
+            const target = state.orders.find((o) => o.order_number === args[1]);
+            if (!target) return { changes: 0 };
+            target.status = args[0];
+            return { changes: 1 };
+          }
           if (norm.startsWith('INSERT INTO orders')) {
             const id = state.orders.length + 1;
             state.orders.push({

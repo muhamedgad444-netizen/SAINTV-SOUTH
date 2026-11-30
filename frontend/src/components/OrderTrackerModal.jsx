@@ -82,10 +82,29 @@ export default function OrderTrackerModal({
 
         {order && (
           <div className="order-summary-card">
-            <div className="order-summary-line is-total">
+            <div className="order-summary-line is-total" style={{ borderTop: 0, paddingTop: 0 }}>
               <span>{order.orderNumber}</span>
               <span style={{ textTransform: 'uppercase' }}>{order.status}</span>
             </div>
+
+            {order.status === 'cancelled' ? (
+              <div className="order-cancelled-pill">DISPATCH CANCELLED</div>
+            ) : (
+              <div className="order-stepper" aria-label="Order progress">
+                {['confirmed', 'packed', 'shipped', 'delivered'].map((step, idx) => {
+                  const steps = ['confirmed', 'packed', 'shipped', 'delivered'];
+                  const currentIdx = Math.max(0, steps.indexOf(String(order.status || 'confirmed').toLowerCase()));
+                  const reached = idx <= currentIdx;
+                  return (
+                    <div key={step} className={`order-step${reached ? ' is-reached' : ''}`}>
+                      <span className="order-step-dot" />
+                      <span className="order-step-label">{step}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="order-summary-line is-muted">
               <span>Recipient</span>
               <span>{order.customerName}</span>

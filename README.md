@@ -135,14 +135,16 @@ Or connect the GitHub repository (`https://github.com/muhamedgad444-netizen/SAIN
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Service & SQLite database health check |
+| `GET` | `/api/health` | Service, storage engine (`supabase` \| `sqlite`), & product count health check |
 | `GET` | `/api/storefront` | Brand metadata, EGP/USD/EUR rates, Egyptian governorates, size matrix, lookbook, & 12 products |
-| `GET` | `/api/products` | Filterable product catalog (`?category=Knitwear&q=giza`) |
-| `GET` | `/api/products/:id` | Single product lookup by `id` or `sku` (`SVS-CAI-K01`) |
+| `GET` | `/api/products` | Filterable product catalog (`?category=Knitwear&q=cotton`) |
+| `GET` | `/api/products/:id` | Single product lookup by `id` or `sku` (`SVS-04-K01`) |
 | `POST` | `/api/orders` | Validates & creates an Egyptian / international order (`cod`, `instapay`, `card`), returns `SVS-CAI-XXXX` |
-| `GET` | `/api/orders/:orderNumber` | Live order status & line-item tracking by reference code |
+| `GET` | `/api/orders/:orderNumber` | Live order status (`confirmed` → `packed` → `shipped` → `delivered`) & line-item tracking |
 | `POST` | `/api/newsletter` | Registers email for Cairo Archive private drop notifications |
 | `POST` | `/api/inquiries` | Logs private styling appointment requests for Cairo flagship studios |
+| `GET` | `/api/admin/overview` | Protected (`x-admin-passcode`) Studio Admin summary, orders, showroom inquiries, & waitlist |
+| `PATCH` | `/api/admin/orders/:orderNumber` | Protected (`x-admin-passcode`) order dispatch status update |
 
 ### Re-Seeding the Catalog
 

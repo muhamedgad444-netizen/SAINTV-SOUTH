@@ -11,6 +11,7 @@ import SizeGuideModal from './components/SizeGuideModal.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
 import CheckoutModal from './components/CheckoutModal.jsx';
 import OrderTrackerModal from './components/OrderTrackerModal.jsx';
+import AdminModal from './components/AdminModal.jsx';
 import Footer from './components/Footer.jsx';
 
 function makeRandomDelays(maxMs) {
@@ -42,6 +43,7 @@ export default function App() {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [trackerCode, setTrackerCode] = useState('');
+  const [adminOpen, setAdminOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [curtain, setCurtain] = useState({ phase: 'idle', delays: makeRandomDelays(280) });
 
@@ -55,6 +57,7 @@ export default function App() {
         setCheckoutOpen(false);
         setSizeGuideOpen(false);
         setTrackerOpen(false);
+        setAdminOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -376,6 +379,7 @@ export default function App() {
           setTrackerCode('');
           setTrackerOpen(true);
         }}
+        onOpenAdmin={() => setAdminOpen(true)}
       />
 
       <SizeGuideModal
@@ -420,6 +424,14 @@ export default function App() {
         currency={currency}
         currencies={currencies}
         onClose={() => setTrackerOpen(false)}
+      />
+
+      <AdminModal
+        isOpen={adminOpen}
+        currency={currency}
+        currencies={currencies}
+        onClose={() => setAdminOpen(false)}
+        onShowToast={showToast}
       />
 
       {toastMsg && (
