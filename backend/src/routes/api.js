@@ -20,6 +20,12 @@ import {
   getAdminOverview,
   updateOrderStatus
 } from '../store.js';
+import {
+  isEmailConfigured,
+  sendNewOrderEmails,
+  sendOrderStatusUpdateEmail,
+  sendInquiryAlertEmail
+} from '../mailer.js';
 
 let emitMetric = null;
 import('@vercel/functions')
@@ -58,6 +64,7 @@ router.get(
       status: 'ok',
       service: 'saintv-and-south-cairo-api',
       storage: health.storage,
+      email: isEmailConfigured() ? 'resend' : 'disabled',
       productCount: health.productCount
     });
   })
@@ -173,12 +180,15 @@ router.post(
       resolvedItems
     );
 
+    const emailStatus = await sendNewOrderEmails(order);
+
     if (emitMetric) {
       emitMetric('orders.created', 1, { outcome: 'success', payment_method: cleanPay });
       emitMetric('orders.duration_ms', performance.now() - startedAt, { outcome: 'success' });
+      emitMetric('emails.sent', 1, { outcome: emailStatus.ownerAlertSent ? 'success' : 'skipped' });
     }
 
-    return res.status(201).json({ order });
+    return res.status(201).json({ order, emailStatus });
   })
 );
 
@@ -224,13 +234,15 @@ router.post(
     }
 
     const reference = `INQ-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-    await addStudioInquiry({
+    const inquiryPayload = {
       reference,
       name,
       email,
       showroom,
       message: message.slice(0, 1000)
-    });
+    };
+    await addStudioInquiry(inquiryPayload);
+    await sendInquiryAlertEmail(inquiryPayload);
 
     return res.status(201).json({
       ok: true,
@@ -264,6 +276,8 @@ router.patch(
     if (!order) {
       return res.status(404).json({ error: `No order found with reference ${code}.` });
     }
+
+    await sendOrderStatusUpdateEmail(order);
 
     if (emitMetric) {
       emitMetric('orders.status_updated', 1, { status });

@@ -127,7 +127,7 @@ The project includes `vercel.json` and `api/index.js` so the Vite static storefr
 vercel --prod
 ```
 
-Or connect the GitHub repository (`https://github.com/muhamedgad444-netizen/SAINTV-SOUTH`) directly in the Vercel Dashboard with Root Directory set to the project root.
+Or connect the GitHub repository (`https://github.com/muhamedgad444-netizen/SAINTV-SOUTH`) directly in the Vercel Dashboard with Root Directory set to the project root. Set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `ORDER_NOTIFY_EMAIL` in Vercel to enable automated order confirmation receipts, dispatch updates, and studio alert emails.
 
 ---
 
