@@ -63,22 +63,69 @@ async function sendResendEmail({ to, subject, html, replyTo }) {
   }
 }
 
-function buildItemsTableHtml(items = []) {
+function resolveImageUrl(imagePath, storeUrl) {
+  const raw = String(imagePath || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `${storeUrl}${raw.startsWith('/') ? '' : '/'}${raw}`;
+}
+
+function buildItemsTableHtml(items = [], storeUrl = 'https://saintv-south.vercel.app') {
+  if (!Array.isArray(items) || items.length === 0) return '';
+
   const rows = items
-    .map(
-      (it) => `
+    .map((it) => {
+      const imgUrl = resolveImageUrl(it.image, storeUrl);
+      const lineTotal = formatEgp(Number(it.unitPriceEgp || 0) * Number(it.qty || 1));
+      const thumbHtml = imgUrl
+        ? `<td width="68" valign="middle" style="padding:12px 12px 12px 0;border-bottom:1px solid #ececea;">
+            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(it.title)}" width="56" height="74" style="display:block;width:56px;height:74px;object-fit:contain;background:#ffffff;border:1px solid #ececea;border-radius:2px;" />
+          </td>`
+        : '';
+
+      const metaParts = [`Size: ${it.size}`, `Qty: ${it.qty}`];
+      if (it.sku) metaParts.push(it.sku);
+
+      return `
       <tr>
-        <td style="padding:10px 0;border-bottom:1px solid #ececea;font-size:13px;color:#111111;">
-          ${escapeHtml(it.qty)}× ${escapeHtml(it.title)} <span style="color:#6b6b68;">(${escapeHtml(it.size)})</span>
+        ${thumbHtml}
+        <td valign="middle" style="padding:12px 10px 12px 0;border-bottom:1px solid #ececea;">
+          <div style="font-size:13px;font-weight:600;line-height:1.35;color:#111111;">
+            ${escapeHtml(it.title)}
+          </div>
+          <div style="margin-top:4px;font-size:11.5px;color:#6b6b68;">
+            ${escapeHtml(metaParts.join(' · '))}
+          </div>
         </td>
-        <td style="padding:10px 0;border-bottom:1px solid #ececea;font-size:13px;color:#111111;text-align:right;white-space:nowrap;">
-          ${formatEgp(Number(it.unitPriceEgp || 0) * Number(it.qty || 1))}
+        <td valign="middle" align="right" style="padding:12px 0;border-bottom:1px solid #ececea;font-size:13px;font-weight:600;color:#111111;white-space:nowrap;">
+          ${lineTotal}
         </td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join('');
 
-  return `<table style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}</table>`;
+  return `<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;margin:16px 0;">${rows}</table>`;
+}
+
+function buildTotalsTableHtml(order) {
+  const shippingLabel =
+    Number(order.shippingEgp || 0) === 0 ? 'Complimentary' : formatEgp(order.shippingEgp);
+
+  return `
+    <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;margin-top:4px;font-size:13px;color:#333330;">
+      <tr>
+        <td style="padding:5px 0;">Subtotal</td>
+        <td align="right" style="padding:5px 0;white-space:nowrap;">${formatEgp(order.subtotalEgp)}</td>
+      </tr>
+      <tr>
+        <td style="padding:5px 0 10px;">Courier</td>
+        <td align="right" style="padding:5px 0 10px;white-space:nowrap;">${shippingLabel}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0 0;border-top:1px solid #ececea;font-size:14px;font-weight:700;color:#0a0a0a;">Total</td>
+        <td align="right" style="padding:10px 0 0;border-top:1px solid #ececea;font-size:14px;font-weight:700;color:#0a0a0a;white-space:nowrap;">${formatEgp(order.totalEgp)}</td>
+      </tr>
+    </table>`;
 }
 
 function wrapEditorialShell({ kicker, title, bodyHtml, storeUrl }) {
@@ -96,10 +143,14 @@ function wrapEditorialShell({ kicker, title, bodyHtml, storeUrl }) {
         ${escapeHtml(title)}
       </h1>
       ${bodyHtml}
-      <div style="margin-top:26px;padding-top:18px;border-top:1px solid #ececea;font-size:11px;color:#6b6b68;display:flex;justify-content:space-between;">
-        <span>SAINTV &amp; SOUTH · CAIRO STUDIO</span>
-        <a href="${escapeHtml(storeUrl)}" style="color:#111111;text-decoration:underline;">Visit Storefront</a>
-      </div>
+      <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;border-collapse:collapse;margin-top:26px;border-top:1px solid #ececea;">
+        <tr>
+          <td style="padding-top:18px;font-size:11px;color:#6b6b68;">SAINTV &amp; SOUTH · CAIRO STUDIO</td>
+          <td align="right" style="padding-top:18px;font-size:11px;">
+            <a href="${escapeHtml(storeUrl)}" style="color:#111111;text-decoration:underline;">Visit Storefront</a>
+          </td>
+        </tr>
+      </table>
     </div>
   </body>
 </html>`;
@@ -111,7 +162,8 @@ export async function sendNewOrderEmails(order) {
   }
 
   const cfg = getMailerConfig();
-  const itemsHtml = buildItemsTableHtml(order.items);
+  const itemsHtml = buildItemsTableHtml(order.items, cfg.storeUrl);
+  const totalsHtml = buildTotalsTableHtml(order);
 
   const ownerBody = `
     <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#333330;">
@@ -128,13 +180,7 @@ export async function sendNewOrderEmails(order) {
       ${order.orderNote ? `<div><strong>Note:</strong> ${escapeHtml(order.orderNote)}</div>` : ''}
     </div>
     ${itemsHtml}
-    <div style="font-size:13px;line-height:1.8;">
-      <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${formatEgp(order.subtotalEgp)}</span></div>
-      <div style="display:flex;justify-content:space-between;"><span>Courier</span><span>${order.shippingEgp === 0 ? 'Complimentary' : formatEgp(order.shippingEgp)}</span></div>
-      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;padding-top:6px;border-top:1px solid #ececea;">
-        <span>Total</span><span>${formatEgp(order.totalEgp)}</span>
-      </div>
-    </div>
+    ${totalsHtml}
     <p style="margin:22px 0 0;">
       <a href="${escapeHtml(cfg.storeUrl)}" style="display:inline-block;background:#0a0a0a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:11px 20px;">
         Open Studio Admin Console
@@ -167,13 +213,7 @@ export async function sendNewOrderEmails(order) {
         <div><strong>Payment:</strong> ${escapeHtml(String(order.paymentMethod || 'cod').toUpperCase())}</div>
       </div>
       ${itemsHtml}
-      <div style="font-size:13px;line-height:1.8;">
-        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>${formatEgp(order.subtotalEgp)}</span></div>
-        <div style="display:flex;justify-content:space-between;"><span>Courier</span><span>${order.shippingEgp === 0 ? 'Complimentary' : formatEgp(order.shippingEgp)}</span></div>
-        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;padding-top:6px;border-top:1px solid #ececea;">
-          <span>Total</span><span>${formatEgp(order.totalEgp)}</span>
-        </div>
-      </div>
+      ${totalsHtml}
       <p style="margin:22px 0 0;">
         <a href="${escapeHtml(cfg.storeUrl)}" style="display:inline-block;background:#0a0a0a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:11px 20px;">
           Track Order ${escapeHtml(order.orderNumber)}
@@ -206,6 +246,11 @@ export async function sendOrderStatusUpdateEmail(order) {
   }
   const cfg = getMailerConfig();
   const statusLabel = String(order.status || '').toUpperCase();
+  const itemsHtml =
+    Array.isArray(order.items) && order.items.length > 0
+      ? buildItemsTableHtml(order.items, cfg.storeUrl)
+      : '';
+
   const bodyHtml = `
     <p style="margin:0 0 14px;font-size:13px;line-height:1.65;color:#333330;">
       Your <strong>SAINTV &amp; SOUTH</strong> order <strong>${escapeHtml(order.orderNumber)}</strong> has been updated.
@@ -215,6 +260,7 @@ export async function sendOrderStatusUpdateEmail(order) {
       <div><strong>Destination:</strong> ${escapeHtml(order.governorate)}</div>
       <div><strong>Courier Window:</strong> ${escapeHtml(order.eta)}</div>
     </div>
+    ${itemsHtml}
     <p style="margin:22px 0 0;">
       <a href="${escapeHtml(cfg.storeUrl)}" style="display:inline-block;background:#0a0a0a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:600;padding:11px 20px;">
         Track Order Status
