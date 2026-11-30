@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Production build outputs & deployment metadata
+dist/
+**/dist/
+build/
+**/build/
+.vite/
+**/.vite/
+.vercel/
+**/.vercel/
+
+# Environment variables & local secrets (keep .env.example)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Local SQLite database & WAL files
+backend/data/*.sqlite
+backend/data/*.sqlite-shm
+backend/data/*.sqlite-wal
+*.db
+*.sqlite
+*.sqlite-*
+
+# Logs & OS artifacts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

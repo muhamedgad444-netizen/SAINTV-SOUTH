@@ -1,0 +1,23 @@
+{
+  "name": "saintv-south",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SAINTV & SOUTH — Minimalist Egyptian Streetwear Storefront (React Frontend + Express/SQLite Backend)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "start:prod": "npm --prefix backend run start:prod"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.9.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
