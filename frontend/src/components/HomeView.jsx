@@ -93,17 +93,18 @@ export default function HomeView({
       {/* Sticky Full-Bleed Editorial Campaign Hero */}
       <section className="hero-stage" aria-label="SAINTV&SOUTH Drop 04">
         <div className="hero-sticky">
-          <div className="hero-split">
-            <div className="hero-editorial-panel" aria-hidden="true" />
-            <div className="hero-media-frame">
-              <img
-                ref={mediaRef}
-                src="/assets/hero-editorial.jpg"
-                alt="SAINTV&SOUTH street campaign editorial in black leather funnel bomber"
-                className="hero-media"
-              />
-            </div>
-          </div>
+          <picture className="hero-picture">
+            <source
+              media="(max-width: 820px), (orientation: portrait)"
+              srcSet="/assets/hero-editorial.jpg"
+            />
+            <img
+              ref={mediaRef}
+              src="/assets/hero-editorial-wide.jpg"
+              alt="SAINTV&SOUTH street campaign editorial in black leather funnel bomber"
+              className="hero-media"
+            />
+          </picture>
           <div className="hero-scrim" />
           <div className="hero-overlay">
             <h1 className="hero-wordmark" ref={wordmarkRef}>
