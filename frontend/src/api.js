@@ -62,3 +62,7 @@ export function updateAdminOrderStatus(passcode, orderNumber, status) {
     body: JSON.stringify({ status })
   });
 }
+
+export function verifyPaymobReturn(searchString) {
+  return request(`/api/payments/paymob/return${searchString}`);
+}

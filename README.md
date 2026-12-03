@@ -143,6 +143,8 @@ Or connect the GitHub repository (`https://github.com/muhamedgad444-netizen/SAIN
 | `GET` | `/api/orders/:orderNumber` | Live order status (`confirmed` → `packed` → `shipped` → `delivered`) & line-item tracking |
 | `POST` | `/api/newsletter` | Registers email for Cairo Archive private drop notifications |
 | `POST` | `/api/inquiries` | Logs private styling appointment requests for Cairo flagship studios |
+| `POST` | `/api/payments/paymob/webhook` | Paymob SHA-512 HMAC Transaction Processed webhook (marks card orders paid & triggers receipts) |
+| `GET` | `/api/payments/paymob/return` | Verifies Paymob Unified Checkout redirect HMAC & returns order confirmation |
 | `GET` | `/api/admin/overview` | Protected (`x-admin-passcode`) Studio Admin summary, orders, showroom inquiries, & waitlist |
 | `PATCH` | `/api/admin/orders/:orderNumber` | Protected (`x-admin-passcode`) order dispatch status update |
 

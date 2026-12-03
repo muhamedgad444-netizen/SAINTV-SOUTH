@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { fetchStorefront } from './api.js';
+import { fetchStorefront, verifyPaymobReturn } from './api.js';
 import { DEFAULT_CURRENCIES } from './utils/format.js';
 import PageCurtain from './components/PageCurtain.jsx';
 import Header from './components/Header.jsx';
@@ -81,6 +81,29 @@ export default function App() {
     return () => {
       mounted = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment') !== 'return') return;
+
+    const search = window.location.search;
+    window.history.replaceState({}, '', window.location.pathname);
+
+    verifyPaymobReturn(search)
+      .then((res) => {
+        if (res.paid && res.order) {
+          setCart([]);
+          setTrackerCode(res.order.orderNumber);
+          setTrackerOpen(true);
+          showToast(`Payment confirmed via Paymob — Order ${res.order.orderNumber}`);
+        } else {
+          showToast('Paymob payment was not completed. Your bag is still saved.');
+        }
+      })
+      .catch(() => {
+        showToast('Unable to verify Paymob return signature.');
+      });
   }, []);
 
   const products = storeData?.products || [];

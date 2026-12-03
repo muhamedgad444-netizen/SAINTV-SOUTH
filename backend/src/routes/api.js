@@ -18,7 +18,8 @@ import {
   addNewsletterSubscriber,
   addStudioInquiry,
   getAdminOverview,
-  updateOrderStatus
+  updateOrderStatus,
+  markOrderPaid
 } from '../store.js';
 import {
   isEmailConfigured,
@@ -26,6 +27,12 @@ import {
   sendOrderStatusUpdateEmail,
   sendInquiryAlertEmail
 } from '../mailer.js';
+import {
+  getPaymobMode,
+  isPaymobConfigured,
+  createPaymobCheckoutSession,
+  verifyPaymobHmac
+} from '../paymob.js';
 
 let emitMetric = null;
 import('@vercel/functions')
@@ -65,6 +72,7 @@ router.get(
       service: 'saintv-and-south-cairo-api',
       storage: health.storage,
       email: isEmailConfigured() ? 'resend' : 'disabled',
+      paymob: getPaymobMode(),
       productCount: health.productCount
     });
   })
@@ -161,6 +169,7 @@ router.post(
     const suffix = crypto.randomBytes(2).toString('hex').toUpperCase();
     const stamp = String(Date.now()).slice(-4);
     const orderNumber = `SVS-CAI-${stamp}${suffix}`;
+    const usePaymob = cleanPay === 'card' && isPaymobConfigured();
 
     const order = await createStoreOrder(
       {
@@ -170,7 +179,7 @@ router.post(
         customerEmail: cleanEmail || null,
         governorate: govEntry.name,
         streetAddress: cleanAddr,
-        paymentMethod: cleanPay,
+        paymentMethod: usePaymob ? 'card_pending' : cleanPay,
         orderNote: cleanNote || null,
         subtotalEgp,
         shippingEgp,
@@ -179,6 +188,41 @@ router.post(
       },
       resolvedItems
     );
+
+    if (usePaymob) {
+      const rawOrigin = String(req.headers.origin || '').trim();
+      const originUrl =
+        rawOrigin.startsWith('http://localhost') || rawOrigin.startsWith('https://')
+          ? rawOrigin
+          : process.env.PUBLIC_STORE_URL || 'https://saintv-south.vercel.app';
+
+      let paymentSession;
+      try {
+        paymentSession = await createPaymobCheckoutSession({
+          order,
+          items: resolvedItems,
+          originUrl
+        });
+      } catch (err) {
+        await updateOrderStatus(orderNumber, 'cancelled').catch(() => {});
+        throw err;
+      }
+
+      if (emitMetric) {
+        emitMetric('orders.created', 1, { outcome: 'success', payment_method: 'card_pending' });
+        emitMetric('orders.duration_ms', performance.now() - startedAt, { outcome: 'success' });
+      }
+
+      return res.status(201).json({
+        order,
+        payment: {
+          provider: 'paymob',
+          mode: getPaymobMode(),
+          checkoutUrl: paymentSession.checkoutUrl,
+          intentionId: paymentSession.intentionId
+        }
+      });
+    }
 
     const emailStatus = await sendNewOrderEmails(order);
 
@@ -189,6 +233,73 @@ router.post(
     }
 
     return res.status(201).json({ order, emailStatus });
+  })
+);
+
+router.post(
+  '/payments/paymob/webhook',
+  asyncRoute(async (req, res) => {
+    const obj = req.body?.obj;
+    const receivedHmac = req.query?.hmac || req.body?.hmac;
+
+    if (!verifyPaymobHmac(obj, receivedHmac)) {
+      return res.status(401).json({ error: 'Invalid Paymob HMAC signature.' });
+    }
+
+    const orderNumber = String(
+      obj.order?.merchant_order_id ||
+        obj.payment_key_claims?.extra?.orderNumber ||
+        obj.payment_key_claims?.special_reference ||
+        ''
+    )
+      .trim()
+      .toUpperCase();
+
+    if (orderNumber) {
+      if (String(obj.success) === 'true') {
+        const result = await markOrderPaid(orderNumber, String(obj.id || ''));
+        if (result && !result.alreadyPaid) {
+          await sendNewOrderEmails(result.order);
+        }
+        if (emitMetric) {
+          emitMetric('payments.paymob', 1, { outcome: 'paid' });
+        }
+      } else if (String(obj.pending) !== 'true') {
+        await updateOrderStatus(orderNumber, 'cancelled');
+        if (emitMetric) {
+          emitMetric('payments.paymob', 1, { outcome: 'failed' });
+        }
+      }
+    }
+
+    return res.json({ received: true });
+  })
+);
+
+router.get(
+  '/payments/paymob/return',
+  asyncRoute(async (req, res) => {
+    if (!verifyPaymobHmac(req.query, req.query?.hmac)) {
+      return res.status(400).json({ error: 'Invalid Paymob verification signature.' });
+    }
+
+    const orderNumber = String(req.query?.svs_order || req.query?.merchant_order_id || '')
+      .trim()
+      .toUpperCase();
+
+    if (String(req.query?.success) === 'true' && orderNumber) {
+      const result = await markOrderPaid(orderNumber, String(req.query?.id || ''));
+      if (result && !result.alreadyPaid) {
+        await sendNewOrderEmails(result.order);
+      }
+      return res.json({ paid: true, order: result?.order || null });
+    }
+
+    if (orderNumber && String(req.query?.pending) !== 'true') {
+      await updateOrderStatus(orderNumber, 'cancelled');
+    }
+
+    return res.json({ paid: false, orderNumber });
   })
 );
 

@@ -454,3 +454,36 @@ export async function updateOrderStatus(orderNumber, status) {
   if (!info || info.changes === 0) return null;
   return getStoreOrder(code);
 }
+
+export async function markOrderPaid(orderNumber, txId) {
+  const code = String(orderNumber || '').trim().toUpperCase();
+  const cleanTx = String(txId || 'verified').trim();
+
+  const cfg = getSupabaseConfig();
+  if (cfg) {
+    try {
+      const res = await supabaseRpc(cfg, 'svs_mark_order_paid', {
+        p_order_number: code,
+        p_tx_id: cleanTx
+      });
+      if (res) return res;
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const existing = await getStoreOrder(code);
+  if (!existing) return null;
+  if (existing.paymentMethod === 'card_paid') {
+    return { alreadyPaid: true, order: existing };
+  }
+
+  const db = getDb();
+  const info = db
+    .prepare('UPDATE orders SET payment_method = ?, status = ? WHERE order_number = ?')
+    .run('card_paid', 'confirmed', code);
+  if (!info || info.changes === 0) return null;
+
+  const updated = await getStoreOrder(code);
+  return { alreadyPaid: false, order: updated };
+}

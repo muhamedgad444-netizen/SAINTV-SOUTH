@@ -58,6 +58,10 @@ export default function CheckoutModal({
           qty: item.qty
         }))
       });
+      if (res.payment?.checkoutUrl) {
+        window.location.href = res.payment.checkoutUrl;
+        return;
+      }
       setConfirmedOrder(res.order);
       onOrderCompleted(res.order);
     } catch (err) {
@@ -207,7 +211,7 @@ export default function CheckoutModal({
                 {[
                   { id: 'cod', label: 'Cash on Delivery (COD)' },
                   { id: 'instapay', label: 'InstaPay Egypt' },
-                  { id: 'card', label: 'POS Card on Delivery' }
+                  { id: 'card', label: 'Online Card (Paymob)' }
                 ].map((pm) => (
                   <button
                     key={pm.id}
@@ -219,6 +223,11 @@ export default function CheckoutModal({
                   </button>
                 ))}
               </div>
+              {paymentMethod === 'card' && (
+                <p className="footer-copy" style={{ margin: '8px 0 0', fontSize: '11px' }}>
+                  Secure Visa, Mastercard &amp; Meeza checkout via Paymob Egypt.
+                </p>
+              )}
             </div>
 
             <div className="order-summary-card">
@@ -248,8 +257,12 @@ export default function CheckoutModal({
 
             <button type="submit" className="btn-solid btn-full" disabled={submitting}>
               {submitting
-                ? 'Confirming Cairo Dispatch...'
-                : `Place Order — ${formatMoney(totalEgp, currency, currencies)}`}
+                ? paymentMethod === 'card'
+                  ? 'Redirecting to Paymob...'
+                  : 'Confirming Cairo Dispatch...'
+                : paymentMethod === 'card'
+                  ? `Proceed to Paymob — ${formatMoney(totalEgp, currency, currencies)}`
+                  : `Place Order — ${formatMoney(totalEgp, currency, currencies)}`}
             </button>
           </form>
         )}

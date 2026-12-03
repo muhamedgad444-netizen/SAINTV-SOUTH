@@ -97,6 +97,15 @@ function createMemoryStore() {
           return [];
         },
         run(...args) {
+          if (norm.startsWith('UPDATE orders SET payment_method =')) {
+            const target = state.orders.find((o) => o.order_number === args[args.length - 1]);
+            if (!target) return { changes: 0 };
+            target.payment_method = args[0];
+            if (args.length >= 3) {
+              target.status = args[1];
+            }
+            return { changes: 1 };
+          }
           if (norm.startsWith('UPDATE orders SET status = ? WHERE order_number = ?')) {
             const target = state.orders.find((o) => o.order_number === args[1]);
             if (!target) return { changes: 0 };
