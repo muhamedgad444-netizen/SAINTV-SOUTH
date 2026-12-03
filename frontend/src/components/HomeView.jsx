@@ -46,7 +46,7 @@ export default function HomeView({
       const overHero = sheetTop > headerH + 2;
       onHeroOverlayChange(overHero);
 
-      const minScale = 0.34;
+      const minScale = (window.innerWidth || 1200) <= 680 ? 0.56 : (window.innerWidth || 1200) <= 1024 ? 0.42 : 0.31;
       const scale = 1 - (1 - minScale) * progress;
       const deltaY = -(vh * 0.5 - headerH * 0.5) * progress;
 
@@ -54,7 +54,7 @@ export default function HomeView({
       wordmark.style.opacity = overHero ? '1' : '0';
 
       if (media) {
-        const mediaScale = 1.01 + progress * 0.055;
+        const mediaScale = 1.005 + progress * 0.045;
         media.style.transform = `scale(${mediaScale.toFixed(4)})`;
       }
       if (footerBar) {
@@ -93,12 +93,19 @@ export default function HomeView({
       {/* Sticky Full-Bleed Editorial Campaign Hero */}
       <section className="hero-stage" aria-label="SAINTV&SOUTH Drop 04">
         <div className="hero-sticky">
-          <img
-            ref={mediaRef}
-            src="/assets/hero-editorial.jpg"
-            alt="SAINTV&SOUTH street campaign editorial in black leather funnel bomber"
-            className="hero-media"
-          />
+          <div className="hero-media-canvas" ref={mediaRef}>
+            <img
+              src="/assets/hero-editorial.jpg"
+              alt=""
+              aria-hidden="true"
+              className="hero-backdrop"
+            />
+            <img
+              src="/assets/hero-editorial.jpg"
+              alt="SAINTV&SOUTH street campaign editorial in black leather funnel bomber"
+              className="hero-media"
+            />
+          </div>
           <div className="hero-scrim" />
           <div className="hero-overlay">
             <h1 className="hero-wordmark" ref={wordmarkRef}>

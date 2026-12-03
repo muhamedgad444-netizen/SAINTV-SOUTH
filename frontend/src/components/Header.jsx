@@ -19,6 +19,7 @@ export default function Header({
   onOpenOrderTracker
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [scrollPct, setScrollPct] = useState(0);
   const inputRef = useRef(null);
@@ -28,6 +29,22 @@ export default function Header({
       inputRef.current.focus();
     }
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 820) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     let rafId = null;
@@ -53,7 +70,19 @@ export default function Header({
     };
   }, [activeView]);
 
-  const effectiveOverlay = isHeroOverlay && !searchOpen;
+  const effectiveOverlay = isHeroOverlay && !searchOpen && !mobileMenuOpen;
+
+  const handleNav = (view) => {
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    onNavigate(view);
+  };
+
+  const handleTrackOrder = () => {
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    onOpenOrderTracker();
+  };
   const q = query.trim().toLowerCase();
   const matches = q
     ? products.filter(
@@ -72,50 +101,73 @@ export default function Header({
       id="site-header"
     >
       <div className="header-inner">
-        <nav className="nav-left" aria-label="Main navigation">
+        <div className="header-left">
           <button
             type="button"
-            className={`nav-link${activeView === 'home' ? ' is-active' : ''}`}
-            onClick={() => onNavigate('home')}
+            className="icon-btn mobile-menu-btn"
+            onClick={() => {
+              setMobileMenuOpen((prev) => !prev);
+              setSearchOpen(false);
+            }}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
           >
-            Home
+            {mobileMenuOpen ? (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                <path d="M5 5l14 14M19 5L5 19" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                <path d="M4 7h16M4 12h16M4 17h12" strokeLinecap="round" />
+              </svg>
+            )}
           </button>
-          <button
-            type="button"
-            className={`nav-link${activeView === 'catalog' || activeView === 'pdp' ? ' is-active' : ''}`}
-            onClick={() => onNavigate('catalog')}
-          >
-            Catalog
-          </button>
-          <button
-            type="button"
-            className={`nav-link${activeView === 'archive' ? ' is-active' : ''}`}
-            onClick={() => onNavigate('archive')}
-          >
-            Archive
-          </button>
-          <button
-            type="button"
-            className="nav-link"
-            onClick={onOpenOrderTracker}
-          >
-            Track Order
-          </button>
-          <button
-            type="button"
-            className="nav-link"
-            onClick={() => onNavigate('contact')}
-          >
-            Showrooms
-          </button>
-        </nav>
+
+          <nav className="nav-left" aria-label="Main navigation">
+            <button
+              type="button"
+              className={`nav-link${activeView === 'home' ? ' is-active' : ''}`}
+              onClick={() => handleNav('home')}
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              className={`nav-link${activeView === 'catalog' || activeView === 'pdp' ? ' is-active' : ''}`}
+              onClick={() => handleNav('catalog')}
+            >
+              Catalog
+            </button>
+            <button
+              type="button"
+              className={`nav-link${activeView === 'archive' ? ' is-active' : ''}`}
+              onClick={() => handleNav('archive')}
+            >
+              Archive
+            </button>
+            <button
+              type="button"
+              className="nav-link"
+              onClick={handleTrackOrder}
+            >
+              Track Order
+            </button>
+            <button
+              type="button"
+              className="nav-link"
+              onClick={() => handleNav('contact')}
+            >
+              Showrooms
+            </button>
+          </nav>
+        </div>
 
         <a
           href="#home"
           className="brand-wordmark"
           onClick={(e) => {
             e.preventDefault();
-            onNavigate('home');
+            handleNav('home');
           }}
           aria-label={`${brandName} Home`}
         >
@@ -139,7 +191,10 @@ export default function Header({
           <button
             type="button"
             className="icon-btn"
-            onClick={() => setSearchOpen((prev) => !prev)}
+            onClick={() => {
+              setSearchOpen((prev) => !prev);
+              setMobileMenuOpen(false);
+            }}
             aria-label="Search products"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -237,6 +292,68 @@ export default function Header({
             </div>
           )}
         </div>
+      )}
+
+      {mobileMenuOpen && (
+        <nav className="mobile-nav-drawer" aria-label="Mobile navigation">
+          <div className="mobile-nav-list">
+            <button
+              type="button"
+              className={`mobile-nav-link${activeView === 'home' ? ' is-active' : ''}`}
+              onClick={() => handleNav('home')}
+            >
+              <span>Home</span>
+              <span>01</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-link${activeView === 'catalog' || activeView === 'pdp' ? ' is-active' : ''}`}
+              onClick={() => handleNav('catalog')}
+            >
+              <span>Catalog</span>
+              <span>02</span>
+            </button>
+            <button
+              type="button"
+              className={`mobile-nav-link${activeView === 'archive' ? ' is-active' : ''}`}
+              onClick={() => handleNav('archive')}
+            >
+              <span>Archive</span>
+              <span>03</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={handleTrackOrder}
+            >
+              <span>Track Order</span>
+              <span>04</span>
+            </button>
+            <button
+              type="button"
+              className="mobile-nav-link"
+              onClick={() => handleNav('contact')}
+            >
+              <span>Showrooms</span>
+              <span>05</span>
+            </button>
+          </div>
+          <div className="mobile-currency-row">
+            <span className="mobile-currency-label">Currency</span>
+            <div className="currency-switcher mobile-currency-switcher" aria-label="Mobile currency selector">
+              {Object.keys(currencies).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  className={`currency-pill${currency === code ? ' is-active' : ''}`}
+                  onClick={() => onChangeCurrency(code)}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
+        </nav>
       )}
     </header>
   );
